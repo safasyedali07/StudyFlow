@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyFlow – Your Personal Study Planner</title>
+<style>
+  :root {
+    --bg: #f4f5ef;
+    --surface: #ffffff;
+    --field: #f1f2ec;
+    --border: #e3e5dc;
+    --text: #1f2a22;
+    --muted: #6b7569;
+    --primary: #4b5f4e;
+    --primary-dark: #3d4f40;
+    --green-soft: #e6eee2;
+    --red-soft: #f3e6e4;
+    --error: #b3261e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
+  button, input, select { font: inherit; }
+  .hidden { display: none !important; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: block; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 40px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--text); text-decoration: none; }
+  .brand-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 14px; }
+  .nav-links { display: flex; gap: 24px; font-size: 14px; color: var(--muted); }
+  .nav-links a { color: var(--muted); text-decoration: none; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-actions { display: flex; gap: 12px; align-items: center; }
+  .link { background: none; border: none; color: var(--text); cursor: pointer; font-size: 14px; text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 14px; font-weight: 500; }
+  .btn:hover { background: #f8f9f5; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-block { width: 100%; }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 20px; font-weight: 600; }
+  h3 { font-size: 15px; font-weight: 600; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: var(--field); color: var(--muted); }
+  .pill-green { background: var(--green-soft); color: var(--primary); }
+  .pill-red { background: var(--red-soft); color: #8a4a44; }
+
+  /* Landing */
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding: 64px 40px; max-width: 1200px; margin: 0 auto; }
+  .hero p.lead { color: var(--muted); margin: 16px 0 24px; max-width: 480px; }
+  .hero-actions { display: flex; gap: 12px; }
+  .preview { padding: 20px; }
+  .preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 14px; }
+  .preview-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat { background: var(--field); border-radius: 10px; padding: 10px; }
+  .stat small { color: var(--muted); font-size: 12px; display: block; }
+  .stat strong { font-size: 18px; }
+  .slot { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }
+  .slot small { display: block; color: var(--muted); font-size: 12px; }
+  .section { max-width: 1200px; margin: 0 auto; padding: 56px 40px; }
+  .section-head { margin-bottom: 28px; }
+  .section-head p { color: var(--muted); margin-top: 6px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .feature-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--field); display: grid; place-items: center; margin-bottom: 14px; }
+  .feature p, .step p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 13px; margin-bottom: 12px; }
+  .cta { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 36px; }
+  .cta h2 { font-size: 28px; }
+  .footer { display: flex; justify-content: space-between; padding: 20px 40px; border-top: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--muted); }
+
+  /* Auth */
+  .auth-wrap { min-height: calc(100vh - 65px); display: grid; place-items: center; padding: 40px 16px; }
+  .auth-card { width: 100%; max-width: 420px; padding: 32px; }
+  .auth-card h2 { font-size: 24px; }
+  .auth-card > p.muted { margin: 6px 0 20px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin: 18px 0; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+  .input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: var(--field); color: var(--text); outline: none; }
+  .input:focus { border-color: var(--primary); background: #fff; }
+  .input.invalid { border-color: var(--error); }
+  .input-wrap { position: relative; }
+  .input-wrap .input { padding-right: 40px; }
+  .toggle-eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted); }
+  .field-error { color: var(--error); font-size: 12px; margin-top: 4px; min-height: 0; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin: 4px 0 16px; }
+  .msg { padding: 12px; border-radius: 10px; font-size: 14px; margin-top: 14px; }
+  .msg-ok { background: var(--green-soft); color: var(--primary); }
+  .msg-err { background: var(--red-soft); color: var(--error); }
+  .center-text { text-align: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
+
+  /* Onboarding */
+  .onboard-wrap { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+  .progress-bar { width: 120px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+  .progress-bar span { display: block; height: 100%; background: var(--primary); width: 20%; transition: width .3s; }
+  .step-label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .onboard-card { padding: 32px; margin-top: 16px; }
+  .onboard-card h2 { font-size: 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--field); cursor: pointer; font-size: 14px; color: var(--text); }
+  .chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .actions-end { display: flex; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .gen-card { max-width: 480px; margin: 90px auto; text-align: center; padding: 40px; }
+  .spinner { width: 44px; height: 44px; border-radius: 50%; background: var(--field); margin: 0 auto 18px; display: grid; place-items: center; color: var(--primary); font-size: 20px; animation: spin 1.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .gen-bar { height: 6px; background: var(--field); border-radius: 999px; overflow: hidden; margin: 18px 0 8px; }
+  .gen-bar span { display: block; height: 100%; width: 0; background: var(--primary); transition: width .4s; }
+
+  /* App shell */
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; }
+  .sidebar .brand { padding: 4px 8px 20px; }
+  .side-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--muted); font-size: 14px; cursor: pointer; background: none; border: none; text-align: left; width: 100%; }
+  .side-link:hover { background: var(--field); color: var(--text); }
+  .side-link.active { background: var(--field); color: var(--text); font-weight: 500; }
+  .side-foot { margin-top: auto; border-top: 1px solid var(--border); padding-top: 14px; }
+  .user { display: flex; gap: 10px; align-items: center; padding: 8px; font-size: 13px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--green-soft); color: var(--primary); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  .main { padding: 28px 36px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .page-head h1 { font-size: 30px; }
+  .page-head p { color: var(--muted); font-size: 14px; }
+  .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric small { color: var(--muted); font-size: 12px; display: block; }
+  .metric strong { font-size: 22px; font-weight: 600; }
+  .two-col { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; background: var(--field); font-size: 14px; }
+  .list-item small { color: var(--muted); font-size: 12px; display: block; }
+  .list-item.done { background: var(--green-soft); }
+  .list-item.break { background: #eef4e8; }
+  .list-item.meal { background: var(--red-soft); }
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 140px; padding-top: 10px; }
+  .bar { flex: 1; background: var(--primary); border-radius: 6px 6px 0 0; opacity: .85; position: relative; }
+  .bar.light { background: #d8ded2; opacity: 1; }
+  .bar-label { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); }
+  .subject-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+  .progress-track { height: 6px; background: var(--field); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .progress-track span { display: block; height: 100%; background: var(--primary); }
+  .tabs { display: inline-flex; background: var(--field); border-radius: 10px; padding: 3px; }
+  .tabs button { border: none; background: none; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 10px 6px; border-bottom: 1px solid var(--border); }
+  .table td { padding: 12px 6px; border-bottom: 1px solid var(--border); }
+  .pref-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .subject-card { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 10px; background: var(--field); }
+  .subject-card small { color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 900px) {
+    .hero, .two-col { grid-template-columns: 1fr; }
+    .grid-4, .grid-5, .grid-3 { grid-template-columns: 1fr 1fr; }
+    .nav-links { display: none; }
+    .app { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .sidebar .brand, .side-foot { display: none; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .form-row, .pref-grid, .subject-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .topbar, .section, .hero, .footer, .main { padding-left: 18px; padding-right: 18px; }
+    .grid-4, .grid-5, .grid-3, .form-row, .pref-grid, .subject-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. LANDING PAGE ============ -->
+<section class="screen" id="landing">
+  <header class="topbar">
+    <a class="brand" href="#landing"><span class="brand-icon">▦</span> StudyFlow</a>
+    <nav class="nav-links">
+      <a href="#landing">Home</a>
+      <a href="#landing">Features</a>
+      <a href="#landing">How It Works</a>
+      <a href="#landing">About</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="link" data-go="login">Login</button>
+      <button class="btn btn-primary" data-go="register">Get Started</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div>
+      <span class="pill pill-green">✦ AI-Powered Study Planner</span>
+      <h1 style="margin-top:18px">Study smarter.<br>Stay consistent.<br>Achieve more.</h1>
+      <p class="lead">Your personal AI-powered study planner that transforms your study goals into a balanced, achievable daily routine.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" data-go="register">Get Started →</button>
+        <a class="btn" href="#features">Explore Features</a>
+      </div>
+    </div>
+    <div class="card preview">
+      <div class="preview-head"><span>● Sample Study Timetable</span><span class="pill">Preview</span></div>
+      <div class="preview-stats">
+        <div class="stat"><small>Today's Study</small><strong>4.5 hrs</strong></div>
+        <div class="stat"><small>Units Done</small><strong>14 / 24</strong></div>
+        <div class="stat"><small>Progress</small><strong>58%</strong></div>
+      </div>
+      <div class="slot pill-green"><span>✓ Organic Chemistry — Unit 4<small>09:00 AM – 10:15 AM</small></span><span class="pill">Completed</span></div>
+      <div class="slot" style="background:#eef4e8"><span>Short Break<small>10:15 AM – 10:30 AM</small></span><span class="pill">15 min</span></div>
+      <div class="slot" style="background:var(--field)"><span>Linear Algebra — Eigenvalues<small>10:30 AM – 12:00 PM</small></span><span class="pill">Up Next</span></div>
+      <div class="slot" style="background:var(--red-soft)"><span>Lunch Break (Protected)<small>12:30 PM – 01:30 PM</small></span><span class="pill">Meal Time</span></div>
+    </div>
+  </div>
+
+  <div id="features" class="section" style="background:var(--surface); max-width:none; border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div style="max-width:1120px; margin:0 auto;">
+      <div class="section-head">
+        <h2>Built around how you actually study</h2>
+        <p>Every schedule adapts to your energy peaks, subject difficulty, and daily meal routines.</p>
+      </div>
+      <div class="grid-4">
+        <div class="card feature"><div class="feature-icon">☰</div><h3>Personalized Study Plans</h3><p>Tailored timetables generated from your available hours, target completion dates, and personal study rhythm.</p></div>
+        <div class="card feature"><div class="feature-icon">⚖</div><h3>Smart Subject Distribution</h3><p>Balances hard, high-priority subjects with lighter units so you never burn out.</p></div>
+        <div class="card feature"><div class="feature-icon">◷</div><h3>Flexible Study Timings</h3><p>Choose morning, afternoon, night, or flexible windows on any days of the week.</p></div>
+        <div class="card feature"><div class="feature-icon">☕</div><h3>Automatic Break Scheduling</h3><p>Inserts short and long restorative breaks at your preferred intervals.</p></div>
+        <div class="card feature"><div class="feature-icon">🍴</div><h3>Meal-Time Management</h3><p>Protects breakfast, lunch, evening snack, and dinner so study blocks never overlap.</p></div>
+        <div class="card feature"><div class="feature-icon">◉</div><h3>AI-Powered Recommendations</h3><p>Adjusts unit pacing and revision slots automatically as exam dates approach.</p></div>
+        <div class="card feature"><div class="feature-icon">↗</div><h3>Progress Tracking</h3><p>Track completed units, daily study hours, and overall syllabus readiness at a glance.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>How It Works</h2>
+      <p>From onboarding to your first completed unit in five simple steps.</p>
+    </div>
+    <div class="grid-5">
+      <div class="card step"><div class="step-num">1</div><h3>Create your account</h3><p>Sign up in seconds to save your personal study workspace.</p></div>
+      <div class="card step"><div class="step-num">2</div><h3>Enter your study preferences</h3><p>Set your preferred hours, active days, breaks, and meal times.</p></div>
+      <div class="card step"><div class="step-num">3</div><h3>Add subjects and units</h3><p>List every course, unit count, difficulty level, and exam priority.</p></div>
+      <div class="card step"><div class="step-num">4</div><h3>Generate your personalized study plan</h3><p>Receive a realistic daily and weekly timetable with zero conflicts.</p></div>
+      <div class="card step"><div class="step-num">5</div><h3>Track your progress</h3><p>Check off units, reschedule sessions, and monitor syllabus completion.</p></div>
+    </div>
+    <div class="card cta" style="margin-top:32px">
+      <div>
+        <h2>Your perfect study routine starts here.</h2>
+        <p class="muted" style="margin-top:8px">StudyFlow is for students who want calm, sustainable consistency—respecting your meals, rest, and real-life schedule.</p>
+      </div>
+      <button class="btn btn-primary" data-go="preferences-onboarding">Create My Study Plan →</button>
+    </div>
+  </div>
+
+  <footer class="footer"><span>▦ StudyFlow</span><span>AI-Powered Personalized Study Planner</span></footer>
+</section>
+
+<!-- ============ 2. REGISTRATION ============ -->
+<section class="screen" id="register">
+  <header class="topbar">
+    <a class="brand" href="#landing"><span class="brand-icon">▦</span> StudyFlow</a>
+    <button class="link" data-go="landing">Back to Home</button>
+  </header>
+  <div class="auth-wrap">
+    <div class="card auth-card">
+      <h2>Create your account</h2>
+      <p class="muted">Start building your personalized study routine in minutes.</p>
+
+      <button class="btn btn-block" type="button" id="googleSignupBtn">
+        <span style="color:#4285f4;font-weight:700">G</span> Sign up with Google
+      </button>
+      <div class="divider">or with email</div>
+
+      <form id="registerForm" novalidate>
+        <div class="field">
+          <label for="regName">Full Name</label>
+          <input class="input" id="regName" name="name" type="text" placeholder="Enter your full name" autocomplete="name">
+          <div class="field-error" id="regNameErr"></div>
+        </div>
+        <div class="field">
+          <label for="regEmail">Email Address</label>
+          <input class="input" id="regEmail" name="email" type="email" placeholder="you@university.edu" autocomplete="email">
+          <div class="field-error" id="regEmailErr"></div>
+        </div>
+        <div class="field">
+          <label for="regPhone">Phone Number</label>
+          <input class="input" id="regPhone" name="phone" type="tel" placeholder="+91 98765 43210" autocomplete="tel">
+          <div class="field-error" id="regPhoneErr"></div>
+        </div>
+        <div class="field">
+          <label for="regPassword">Password</label>
+          <div class="input-wrap">
+            <input class="input" id="regPassword" type="password" placeholder="Minimum 8 characters" autocomplete="new-password">
+            <button type="button" class="toggle-eye" data-toggle="regPassword" aria-label="Show password">◉</button>
+          </div>
+          <div class="field-error" id="regPasswordErr"></div>
+        </div>
+        <div class="field">
+          <label for="regConfirm">Confirm Password</label>
+          <div class="input-wrap">
+            <input class="input" id="regConfirm" type="password" placeholder="Re-enter your password" autocomplete="new-password">
+            <button type="button" class="toggle-eye" data-toggle="regConfirm" aria-label="Show password">◉</button>
+          </div>
+          <div class="field-error" id="regConfirmErr"></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" id="registerBtn">Create Account</button>
+      </form>
+
+      <div id="registerMsg" class="msg hidden"></div>
+      <p class="center-text">Already have an account? <button class="link" data-go="login">Login</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. LOGIN ============ -->
+<section class="screen" id="login">
+  <header class="topbar">
+    <a class="brand" href="#landing"><span class="brand-icon">▦</span> StudyFlow</a>
+    <button class="link" data-go="landing">Back to Home</button>
+  </header>
+  <div class="auth-wrap">
+    <div class="card auth-card">
+      <h2>Welcome back</h2>
+      <p class="muted">Log in to view your personalized study timetable and progress.</p>
+
+      <button class="btn btn-block" type="button" id="googleLoginBtn">
+        <span style="color:#4285f4;font-weight:700">G</span> Continue with Google
+      </button>
+      <div class="divider">or with email</div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">Email Address</label>
+          <input class="input" id="loginEmail" type="email" placeholder="you@university.edu" autocomplete="email">
+          <div class="field-error" id="loginEmailErr"></div>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="input-wrap">
+            <input class="input" id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
+            <button type="button" class="toggle-eye" data-toggle="loginPassword" aria-label="Show password">◉</button>
+          </div>
+          <div class="field-error" id="loginPasswordErr"></div>
+        </div>
+        <div class="row-between">
+          <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox"> Remember Me</label>
+          <button type="button" class="link" id="forgotBtn">Forgot Password?</button>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Login</button>
+      </form>
+
+      <div id="loginMsg" class="msg hidden"></div>
+      <p class="center-text">Don't have an account? <button class="link" data-go="register">Sign Up</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. STUDY PREFERENCES ONBOARDING ============ -->
+<section class="screen" id="preferences-onboarding">
+  <header class="topbar">
+    <a class="brand" href="#landing"><span class="brand-icon">▦</span> StudyFlow</a>
+    <div class="step-label">Step 1 of 5 <span class="progress-bar"><span></span></span></div>
+  </header>
+  <div class="onboard-wrap">
+    <div class="card onboard-card">
+      <h2>Personal Study Preferences</h2>
+      <p class="muted">Tell us when you focus best and which days you plan to study.</p>
+
+      <div style="margin-top:22px">
+        <div class="field"><label>Preferred study time</label></div>
+        <div class="chips" id="studyTimeChips">
+          <button class="chip" data-value="Morning">Morning</button>
+          <button class="chip" data-value="Afternoon">Afternoon</button>
+          <button class="chip" data-value="Evening">Evening</button>
+          <button class="chip" data-value="Night">Night</button>
+          <button class="chip on" data-value="Flexible">Flexible</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field"><label for="startTime">Preferred start time</label><input class="input" id="startTime" type="time" value="08:30"></div>
+        <div class="field"><label for="endTime">Preferred end time</label><input class="input" id="endTime" type="time" value="18:00"></div>
+        <div class="field"><label for="sessionMins">Session duration (minutes)</label><input class="input" id="sessionMins" type="number" min="15" max="180" value="50"></div>
+      </div>
+
+      <div style="margin-top:6px">
+        <label class="muted" style="font-size:13px;font-weight:500">Available study days</label>
+        <div class="chips" id="dayChips" style="margin-top:8px">
+          <button class="chip on" data-value="Mon">Mon</button>
+          <button class="chip on" data-value="Tue">Tue</button>
+          <button class="chip on" data-value="Wed">Wed</button>
+          <button class="chip on" data-value="Thu">Thu</button>
+          <button class="chip" data-value="Fri">Fri</button>
+          <button class="chip" data-value="Sat">Sat</button>
+          <button class="chip" data-value="Sun">Sun</button>
+        </div>
+      </div>
+
+      <div class="actions-end"><button class="btn btn-primary" id="prefContinue">Continue →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. STUDY PLAN GENERATION ============ -->
+<section class="screen" id="plan-generation">
+  <header class="topbar">
+    <a class="brand" href="#landing"><span class="brand-icon">▦</span> StudyFlow</a>
+    <button class="btn" data-go="timetable">View Generated Timetable</button>
+  </header>
+  <div class="card gen-card">
+    <div class="spinner">⟳</div>
+    <h2 style="font-size:24px">Creating your personalized study plan…</h2>
+    <p class="muted" style="margin-top:8px">Organizing your subjects, units, breaks, meal windows, and available study hours into a balanced daily routine.</p>
+    <div class="gen-bar"><span id="genBar"></span></div>
+    <div class="muted" style="display:flex;justify-content:space-between;font-size:12px"><span>Balancing difficulty &amp; priority</span><span id="genPct">0%</span></div>
+  </div>
+</section>
+
+<!-- ============ APP SHELL (dashboard, timetable, progress, preferences) ============ -->
+<div class="screen" id="app-shell">
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#landing"><span class="brand-icon">▦</span> StudyFlow</a>
+      <button class="side-link" data-go="dashboard">▤ Dashboard</button>
+      <button class="side-link" data-go="subjects">▣ My Subjects</button>
+      <button class="side-link" data-go="timetable">▥ Study Timetable</button>
+      <button class="side-link" data-go="progress">↗ Progress Tracker</button>
+      <button class="side-link" data-go="my-preferences">⚌ My Preferences</button>
+      <button class="side-link" data-go="settings">⚙ Settings</button>
+      <div class="side-foot">
+        <div class="user"><div class="avatar" id="avatarInitials">ML</div><div><strong id="sidebarName">Maya Lin</strong><small class="muted" style="display:block" id="sidebarSemester">Fall Semester</small></div></div>
+        <button class="side-link" id="logoutBtn">⇥ Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <!-- Dashboard -->
+      <div class="page" id="page-dashboard">
+        <div class="page-head">
+          <div><h1 id="welcomeHeading">Welcome back!</h1><p>Thursday, Dec 17 · Next exam in 18 days</p></div>
+          <div style="display:flex;gap:10px"><button class="btn" data-go="timetable">Open Timetable</button></div>
+        </div>
+        <div class="stats-row">
+          <div class="card metric"><small>Today's Study Hours</small><strong>4.5 hrs</strong></div>
+          <div class="card metric"><small>Total Subjects</small><strong>4</strong></div>
+          <div class="card metric"><small>Total Units</small><strong>36</strong></div>
+          <div class="card metric"><small>Completed Units</small><strong>22</strong></div>
+          <div class="card metric"><small>Remaining Units</small><strong>14</strong></div>
+          <div class="card metric"><small>Overall Progress</small><strong>61%</strong></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="section-title"><h2>Today's Schedule</h2><span class="muted">View full day</span></div>
+            <div class="list-item done"><span>✓ Organic Chemistry — Unit 5<small>08:30 AM – 09:45 AM</small></span><span class="pill">Done</span></div>
+            <div class="list-item break"><span>Short Break<small>09:45 AM – 10:00 AM</small></span><span class="pill">15 min</span></div>
+            <div class="list-item"><span>Linear Algebra — Unit 4<small>10:00 AM – 11:30 AM</small></span><span class="pill">In Progress</span></div>
+            <div class="list-item meal"><span>Lunch Break<small>12:30 PM – 01:30 PM</small></span><span class="pill">Meal</span></div>
+            <div class="list-item"><span>Cognitive Psychology — Unit 6<small>02:00 PM – 03:30 PM</small></span><span class="pill">Scheduled</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card">
+              <div class="section-title"><h2>Upcoming Study Sessions</h2></div>
+              <div class="list-item"><span>Microeconomics — Unit 7<small>Tomorrow · 09:00 AM</small></span><span class="pill">High</span></div>
+              <div class="list-item"><span>Organic Chemistry — Unit 6<small>Tomorrow · 11:00 AM</small></span><span class="pill">Hard</span></div>
+              <div class="list-item"><span>Daily Revision Block<small>Tomorrow · 05:00 PM</small></span><span class="pill">30 min</span></div>
+            </div>
+            <div class="card">
+              <div class="section-title"><h2>Daily Study Statistics</h2><span class="muted">Goal: 4.5h/day</span></div>
+              <div class="bars">
+                <div class="bar" style="height:85%"><span class="bar-label">M</span></div>
+                <div class="bar" style="height:92%"><span class="bar-label">T</span></div>
+                <div class="bar" style="height:78%"><span class="bar-label">W</span></div>
+                <div class="bar" style="height:90%"><span class="bar-label">T</span></div>
+                <div class="bar light" style="height:40%"><span class="bar-label">F</span></div>
+                <div class="bar light" style="height:45%"><span class="bar-label">S</span></div>
+                <div class="bar light" style="height:25%"><span class="bar-label">S</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h2 style="margin:28px 0 12px">Subject-wise Progress</h2>
+        <div class="subject-grid">
+          <div class="card"><div class="section-title" style="margin:0"><strong>Organic Chemistry</strong><span class="muted">60%</span></div><small class="muted">6 / 10 units completed</small><div class="progress-track"><span style="width:60%"></span></div></div>
+          <div class="card"><div class="section-title" style="margin:0"><strong>Linear Algebra</strong><span class="muted">63%</span></div><small class="muted">5 / 8 units completed</small><div class="progress-track"><span style="width:63%"></span></div></div>
+          <div class="card"><div class="section-title" style="margin:0"><strong>Cognitive Psychology</strong><span class="muted">60%</span></div><small class="muted">6 / 10 units completed</small><div class="progress-track"><span style="width:60%"></span></div></div>
+          <div class="card"><div class="section-title" style="margin:0"><strong>Microeconomics</strong><span class="muted">63%</span></div><small class="muted">5 / 8 units completed</small><div class="progress-track"><span style="width:63%"></span></div></div>
+        </div>
+      </div>
+
+      <!-- Timetable -->
+      <div class="page hidden" id="page-timetable">
+        <div class="page-head">
+          <div><h1>Study Timetable</h1><p>Manage study sessions, breaks, and meal windows.</p></div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="tabs"><button class="on" data-tt="daily">Daily View</button><button data-tt="weekly">Weekly View</button></div>
+            <button class="btn" data-go="preferences-onboarding">⟳ Regenerate Timetable</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+          <span>‹ &nbsp; <strong>Thursday, Dec 17, 2026</strong> &nbsp; ›</span>
+          <span class="muted" style="font-size:12px">● Study Session &nbsp; ● Break &nbsp; ● Meal Window</span>
+        </div>
+        <div class="card">
+          <div class="list-item done"><span>Organic Chemistry <span class="pill pill-green">Unit 5: Alkenes</span> <span class="pill pill-green">Completed</span><small>08:30 AM – 09:45 AM (75 min)</small></span><button class="btn">Edit</button></div>
+          <div class="list-item break"><span>Short Break<small>09:45 AM – 10:00 AM</small></span><span class="pill">Break · 15 min</span></div>
+          <div class="list-item"><span>Linear Algebra <span class="pill">Unit 4: Eigenvalues</span><small>10:00 AM – 11:30 AM (90 min)</small></span><span style="display:flex;gap:8px"><button class="btn">Edit</button><button class="btn" data-reschedule>Reschedule</button></span></div>
+          <div class="list-item meal"><span>Lunch Window<small>12:30 PM – 01:30 PM</small></span><span class="pill">Meal · 60 min</span></div>
+          <div class="list-item"><span>Cognitive Psychology <span class="pill">Unit 6: Working Memory</span><small>02:00 PM – 03:30 PM (90 min)</small></span><span style="display:flex;gap:8px"><button class="btn">Edit</button><button class="btn" data-reschedule>Reschedule</button></span></div>
+        </div>
+      </div>
+
+      <!-- Progress tracker -->
+      <div class="page hidden" id="page-progress">
+        <div class="page-head"><div><h1>Progress Tracker</h1><p>Monitor syllabus completion, daily study hours, and completed units.</p></div></div>
+        <div class="stats-row" style="grid-template-columns:repeat(4,1fr)">
+          <div class="card metric"><small>Overall Syllabus Completion</small><strong>61%</strong> <span class="muted">On track</span><div class="progress-track"><span style="width:61%"></span></div></div>
+          <div class="card metric"><small>Completed Units</small><strong>22</strong><small>Out of 36 total units</small></div>
+          <div class="card metric"><small>Remaining Units</small><strong>14</strong><small>Scheduled across 18 days</small></div>
+          <div class="card metric"><small>Weekly Study Hours</small><strong style="color:var(--primary)">24.5h</strong><small>Avg 3.5 hrs / day</small></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h2 style="margin-bottom:14px">Subject-wise Progress</h2>
+            <div style="margin-bottom:14px"><div class="section-title" style="margin:0"><span>Organic Chemistry</span><span class="muted">6 / 10 units (60%)</span></div><div class="progress-track"><span style="width:60%"></span></div></div>
+            <div style="margin-bottom:14px"><div class="section-title" style="margin:0"><span>Linear Algebra</span><span class="muted">5 / 8 units (63%)</span></div><div class="progress-track"><span style="width:63%"></span></div></div>
+            <div style="margin-bottom:14px"><div class="section-title" style="margin:0"><span>Cognitive Psychology</span><span class="muted">6 / 10 units (60%)</span></div><div class="progress-track"><span style="width:60%"></span></div></div>
+            <div><div class="section-title" style="margin:0"><span>Microeconomics</span><span class="muted">5 / 8 units (63%)</span></div><div class="progress-track"><span style="width:63%"></span></div></div>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:14px">Daily Study Hours (This Week)</h2>
+            <div class="bars" style="height:160px">
+              <div class="bar" style="height:90%"><span class="bar-label">Mon</span></div>
+              <div class="bar" style="height:95%"><span class="bar-label">Tue</span></div>
+              <div class="bar" style="height:80%"><span class="bar-label">Wed</span></div>
+              <div class="bar" style="height:100%"><span class="bar-label">Thu</span></div>
+              <div class="bar light" style="height:30%"><span class="bar-label">Fri</span></div>
+              <div class="bar light" style="height:30%"><span class="bar-label">Sat</span></div>
+              <div class="bar light" style="height:20%"><span class="bar-label">Sun</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2 style="margin-bottom:12px">Recent Study History</h2>
+          <table class="table">
+            <thead><tr><th>Date</th><th>Subject</th><th>Unit</th><th>Duration</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Dec 17</td><td>Organic Chemistry</td><td>Unit 5: Alkenes</td><td>75 min</td><td><span class="pill pill-green">Completed</span></td></tr>
+              <tr><td>Dec 16</td><td>Cognitive Psychology</td><td>Unit 5: Attention</td><td>90 min</td><td><span class="pill pill-green">Completed</span></td></tr>
+              <tr><td>Dec 15</td><td>Linear Algebra</td><td>Unit 3: Vector Spaces</td><td>90 min</td><td><span class="pill pill-green">Completed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- My Preferences -->
+      <div class="page hidden" id="page-my-preferences">
+        <div class="page-head">
+          <div><h1>My Preferences</h1><p>Update your study timings, subjects, breaks, meals, and exam dates anytime.</p></div>
+          <button class="btn btn-primary" id="savePrefs">💾 Save Changes</button>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h2 style="margin-bottom:14px">Your Profile</h2>
+          <div class="field" style="max-width:360px">
+            <label for="displayName">Display name</label>
+            <input class="input" id="displayName" type="text" maxlength="40" placeholder="Your name">
+            <div class="muted" style="font-size:12px;margin-top:6px">Shown in the sidebar and on your dashboard.</div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h2 style="margin-bottom:14px">Study Timings &amp; Available Days</h2>
+          <div class="form-row" style="margin-top:0">
+            <div class="field"><label>Preferred Start Time</label><input class="input" id="prefStart" type="time" value="08:30"></div>
+            <div class="field"><label>Preferred End Time</label><input class="input" id="prefEnd" type="time" value="18:00"></div>
+            <div class="field"><label>Examination Date</label><input class="input" id="prefExam" type="date" value="2027-01-05"></div>
+            <div class="field"><label>Session length (min)</label><input class="input" id="prefSession" type="number" min="15" max="180" value="50"></div>
+          </div>
+          <div class="chips" id="prefDayChips">
+            <button class="chip on">Mon</button><button class="chip on">Tue</button><button class="chip on">Wed</button><button class="chip on">Thu</button><button class="chip on">Fri</button><button class="chip on">Sat</button><button class="chip">Sun</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-title"><h2>Subjects &amp; Units</h2><button class="btn" id="addSubjectBtn">+ Add Subject</button></div>
+          <div class="subject-grid" id="prefSubjectList" style="grid-template-columns:1fr 1fr;margin-top:0">
+            <div class="subject-card"><span>Organic Chemistry<br><small>10 units · Hard · High Priority</small></span><button class="link" aria-label="Delete">🗑</button></div>
+            <div class="subject-card"><span>Linear Algebra<br><small>8 units · Medium · High Priority</small></span><button class="link" aria-label="Delete">🗑</button></div>
+          </div>
+        </div>
+        <div class="two-col" style="grid-template-columns:1fr 1fr">
+          <div class="card">
+            <h2 style="margin-bottom:14px">Break Preferences</h2>
+            <div class="form-row" style="margin-top:0;grid-template-columns:1fr 1fr">
+              <div class="field"><label>Short Break (min)</label><input class="input" id="prefShort" type="number" value="15"></div>
+              <div class="field"><label>Long Break (min)</label><input class="input" id="prefLong" type="number" value="45"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:14px">Meal Timings</h2>
+            <div class="form-row" style="margin-top:0;grid-template-columns:1fr 1fr">
+              <div class="field"><label>Lunch Window</label><input class="input" id="prefLunch" value="12:30 PM – 01:30 PM"></div>
+              <div class="field"><label>Dinner Window</label><input class="input" id="prefDinner" value="07:30 PM – 08:30 PM"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Placeholder pages from the nav -->
+      <div class="page hidden" id="page-subjects">
+        <div class="page-head">
+          <div><h1>My Subjects</h1><p>Add your subjects and units, then set difficulty and priority for each one.</p></div>
+          <button class="btn btn-primary" id="newSubjectBtn" type="button">+ Add Subject</button>
+        </div>
+
+        <div class="two-col" style="grid-template-columns:1fr 1.2fr;align-items:start">
+          <div class="card">
+            <div class="section-title"><h2 id="subjectFormTitle">Add a subject</h2></div>
+
+            <div class="field">
+              <label for="subjName">Subject name</label>
+              <input class="input" id="subjName" type="text" maxlength="60" placeholder="e.g. Organic Chemistry">
+            </div>
+
+            <div class="form-row" style="margin-top:0;grid-template-columns:1fr 1fr">
+              <div class="field">
+                <label for="subjUnits">Number of units</label>
+                <input class="input" id="subjUnits" type="number" min="1" max="50" value="5">
+              </div>
+              <div class="field">
+                <label for="subjDifficulty">Difficulty</label>
+                <select class="input" id="subjDifficulty">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="subjPriority">Priority</label>
+              <select class="input" id="subjPriority">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="subjUnitNames">Unit names (optional, one per line)</label>
+              <textarea class="input" id="subjUnitNames" rows="5" placeholder="Unit 1: Basics&#10;Unit 2: Reactions"></textarea>
+              <div class="muted" style="font-size:12px;margin-top:6px">If you list unit names, the number of units is taken from the list.</div>
+            </div>
+
+            <div class="field-error" id="subjErr"></div>
+
+            <div class="actions-end" style="margin-top:8px;padding-top:16px">
+              <button class="btn" id="subjCancelBtn" type="button">Cancel</button>
+              <button class="btn btn-primary" id="subjSaveBtn" type="button" style="margin-left:8px">Add Subject</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title"><h2>Your subjects</h2><span class="muted" id="subjCount"></span></div>
+            <div id="subjectList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="page hidden" id="page-settings">
+        <div class="page-head">
+          <div><h1>Settings</h1><p>Manage your account details and how StudyFlow looks for you.</p></div>
+        </div>
+
+        <div class="two-col" style="grid-template-columns:1fr 1fr;align-items:start">
+          <div class="card">
+            <div class="section-title"><h2>Account</h2></div>
+            <p class="muted" style="font-size:13px;margin-bottom:18px">This name appears in the sidebar, your avatar, and the dashboard greeting.</p>
+
+            <div class="field">
+              <label for="settingsName">Display name</label>
+              <input class="input" id="settingsName" type="text" maxlength="40" placeholder="Enter your name" autocomplete="name">
+              <div class="field-error" id="settingsNameErr"></div>
+            </div>
+
+            <div class="section-title" style="margin:20px 0 12px"><h3>Study details</h3></div>
+            <div class="field">
+              <label for="settingsInstitution">Institution</label>
+              <input class="input" id="settingsInstitution" type="text" maxlength="80" placeholder="e.g. Anna University">
+            </div>
+            <div class="field">
+              <label for="settingsProgram">Course / program</label>
+              <input class="input" id="settingsProgram" type="text" maxlength="80" placeholder="e.g. B.E. Computer Science">
+            </div>
+            <div class="form-row" style="margin-top:0;grid-template-columns:1fr 1fr">
+              <div class="field">
+                <label for="settingsYear">Year of study</label>
+                <select class="input" id="settingsYear">
+                  <option value="1">1st year</option>
+                  <option value="2">2nd year</option>
+                  <option value="3">3rd year</option>
+                  <option value="4">4th year</option>
+                  <option value="5">Postgraduate</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="settingsSemester">Current semester</label>
+                <input class="input" id="settingsSemester" type="text" maxlength="40" placeholder="e.g. Fall Semester">
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Email address</label>
+              <input class="input" type="email" value="you@university.edu" disabled style="opacity:.7">
+              <div class="muted" style="font-size:12px;margin-top:6px">Your sign-in email can't be changed here.</div>
+            </div>
+
+            <div class="actions-end" style="margin-top:8px;padding-top:16px">
+              <button class="btn" id="resetNameBtn" type="button" style="margin-right:8px">Reset to default</button>
+              <button class="btn btn-primary" id="saveNameBtn" type="button">Save Changes</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title"><h2>Preview</h2></div>
+            <p class="muted" style="font-size:13px;margin-bottom:18px">How your name will appear in the app.</p>
+            <div class="user" style="padding:14px;background:var(--field);border-radius:12px">
+              <div class="avatar" id="previewInitials" style="width:40px;height:40px;font-size:14px">ML</div>
+              <div><strong id="previewName" style="display:block">Maya Lin</strong><small class="muted" id="previewSemester">Fall Semester</small></div>
+            </div>
+            <p class="muted" style="font-size:13px;margin-top:18px">Dashboard greeting: <strong id="previewGreeting" style="color:var(--text)">Welcome back, Maya!</strong></p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<script>
+  // ---- Google Apps Script endpoint (from your deployment) ----
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxbpLPPEpogAPHsfpIIC8KmA2clEuyMc42SsITpr_9hBgdWXOXvNBfY4BGw3XpvMcuV/exec";
+
+  // ---- Screen routing ----
+  const SCREENS = ["landing", "register", "login", "preferences-onboarding", "plan-generation", "app-shell"];
+  const APP_PAGES = ["dashboard", "timetable", "progress", "my-preferences", "subjects", "settings"];
+  const SIDE_TARGET = { dashboard: "dashboard", timetable: "timetable", progress: "progress", "my-preferences": "my-preferences", subjects: "subjects", settings: "settings" };
+  let loggedIn = false;
+
+  function showScreen(id) {
+    if (!SCREENS.includes(id) && !APP_PAGES.includes(id)) id = "landing";
+
+    // Protected dashboard: app pages require login
+    if (APP_PAGES.includes(id) && !loggedIn) { showScreen("login"); return; }
+
+    SCREENS.forEach(s => document.getElementById(s)?.classList.toggle("active", s === id || (s === "app-shell" && APP_PAGES.includes(id))));
+    document.getElementById("app-shell").classList.toggle("active", APP_PAGES.includes(id));
+    if (APP_PAGES.includes(id)) {
+      APP_PAGES.forEach(p => document.getElementById("page-" + p)?.classList.toggle("hidden", p !== id));
+      document.querySelectorAll(".side-link").forEach(b => b.classList.toggle("active", b.dataset.go === id));
+    }
+    if (id === "plan-generation") runPlanGeneration();
+    window.scrollTo(0, 0);
+  }
+
+  function route() {
+    const hash = (location.hash || "#landing").slice(1);
+    showScreen(hash);
+  }
+  window.addEventListener("hashchange", route);
+
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) {
+      const target = go.dataset.go;
+      if (["dashboard","timetable","progress","my-preferences","subjects","settings"].includes(target) && !loggedIn) {
+        location.hash = "login";
+      } else {
+        location.hash = target;
+      }
+    }
+  });
+
+  // ---- Helpers ----
+  const $ = (id) => document.getElementById(id);
+  const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const isPhone = (v) => /^\+?[0-9\s\-()]{7,20}$/.test(v) && (v.replace(/\D/g, "").length >= 7);
+
+  function setError(inputId, errId, message) {
+    const input = $(inputId), err = $(errId);
+    if (input) input.classList.toggle("invalid", !!message);
+    if (err) err.textContent = message || "";
+    return !message;
+  }
+
+  function showMsg(id, text, ok) {
+    const el = $(id);
+    el.className = "msg " + (ok ? "msg-ok" : "msg-err");
+    el.textContent = text;
+    el.classList.remove("hidden");
+  }
+
+  // Password show/hide
+  document.querySelectorAll("[data-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const input = $(btn.dataset.toggle);
+      input.type = input.type === "password" ? "text" : "password";
+    });
+  });
+
+  // ---- Registration (form sends Name, Email, Phone to Google Sheets) ----
+  $("registerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("regName").value.trim();
+    const email = $("regEmail").value.trim();
+    const phone = $("regPhone").value.trim();
+    const password = $("regPassword").value;
+    const confirm = $("regConfirm").value;
+
+    let ok = true;
+    ok = setError("regName", "regNameErr", name.length < 2 ? "Please enter your full name." : "") && ok;
+    ok = setError("regEmail", "regEmailErr", !isEmail(email) ? "Please enter a valid email address." : "") && ok;
+    ok = setError("regPhone", "regPhoneErr", !isPhone(phone) ? "Please enter a valid phone number." : "") && ok;
+    ok = setError("regPassword", "regPasswordErr", password.length < 8 ? "Password must be at least 8 characters." : "") && ok;
+    ok = setError("regConfirm", "regConfirmErr", confirm !== password ? "Passwords do not match." : "") && ok;
+    if (!ok) return;
+
+    const btn = $("registerBtn");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+
+    const url = SCRIPT_URL + "?" + new URLSearchParams({ name, email, phone });
+
+    fetch(url, { method: "GET", mode: "no-cors" })
+      .then(() => showSuccess())
+      .catch(() => showError());
+
+    function showSuccess() {
+      btn.disabled = false;
+      btn.textContent = "Create Account";
+      showMsg("registerMsg", "Your details were sent. We couldn't confirm the save from this page, so please check the Responses sheet if needed.", true);
+      $("registerForm").reset();
+    }
+    function showError() {
+      btn.disabled = false;
+      btn.textContent = "Create Account";
+      showMsg("registerMsg", "Something went wrong while sending your details. Please try again.", false);
+    }
+  });
+
+  // ---- Firebase Authentication (Google sign-in) ----
+  const firebaseConfig = {
+    apiKey: "AIzaSyB2MMzqHSi4U58Zi6-z--nUgl5k2i7HRtE",
+    authDomain: "studyflow-31a9e.firebaseapp.com",
+    projectId: "studyflow-31a9e",
+    storageBucket: "studyflow-31a9e.firebasestorage.app",
+    messagingSenderId: "339626682082",
+    appId: "1:339626682082:web:849602a5a16f94f85220bb",
+    measurementId: "G-EY18H4F37Z"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+  // Keep the protected-dashboard flag in sync with Firebase
+  auth.onAuthStateChanged(user => { loggedIn = !!user; });
+
+  function googleSignIn(msgId) {
+    auth.signInWithPopup(googleProvider)
+      .then(() => { loggedIn = true; location.hash = "dashboard"; })
+      .catch(err => showMsg(msgId, "Google sign-in failed: " + err.message, false));
+  }
+
+  $("googleSignupBtn").addEventListener("click", () => googleSignIn("registerMsg"));
+  $("googleLoginBtn").addEventListener("click", () => googleSignIn("loginMsg"));
+  $("forgotBtn").addEventListener("click", () => showMsg("loginMsg", "Password reset is not connected yet.", false));
+
+  // ---- Login (demo only: no real authentication is connected) ----
+  $("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = $("loginEmail").value.trim();
+    const password = $("loginPassword").value;
+    let ok = true;
+    ok = setError("loginEmail", "loginEmailErr", !isEmail(email) ? "Please enter a valid email address." : "") && ok;
+    ok = setError("loginPassword", "loginPasswordErr", password.length === 0 ? "Please enter your password." : "") && ok;
+    if (!ok) return;
+    loggedIn = true;
+    location.hash = "dashboard";
+  });
+
+  $("logoutBtn").addEventListener("click", () => {
+    loggedIn = false;
+    location.hash = "landing";
+  });
+
+  // ---- Chip selectors ----
+  function bindChips(containerId, single) {
+    const box = $(containerId);
+    if (!box) return;
+    box.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      if (single) box.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+      chip.classList.toggle("on");
+    });
+  }
+  bindChips("studyTimeChips", true);
+  bindChips("dayChips", false);
+  bindChips("prefDayChips", false);
+
+  // ---- Onboarding ----
+  $("prefContinue").addEventListener("click", () => {
+    location.hash = "plan-generation";
+  });
+
+  let genTimer = null;
+  function runPlanGeneration() {
+    let pct = 0;
+    $("genBar").style.width = "0%";
+    $("genPct").textContent = "0%";
+    clearInterval(genTimer);
+    genTimer = setInterval(() => {
+      pct = Math.min(100, pct + 8);
+      $("genBar").style.width = pct + "%";
+      $("genPct").textContent = pct + "%";
+      if (pct >= 100) {
+        clearInterval(genTimer);
+        loggedIn = true;
+        setTimeout(() => { location.hash = "timetable"; }, 400);
+      }
+    }, 200);
+  }
+
+  // ---- Timetable daily/weekly toggle (visual only) ----
+  document.querySelectorAll("[data-tt]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-tt]").forEach(b => b.classList.toggle("on", b === btn));
+    });
+  });
+  document.querySelectorAll("[data-reschedule]").forEach(btn => {
+    btn.addEventListener("click", () => showToast("Reschedule options will be added with the scheduling engine."));
+  });
+  // ---- Display name (saved on this device) ----
+  const NAME_KEY = "studyflow.displayName";
+  const DEFAULT_NAME = "Maya Lin";
+
+  function applyDisplayName(name) {
+    const clean = (name || "").trim() || DEFAULT_NAME;
+    $("sidebarName").textContent = clean;
+    $("avatarInitials").textContent = clean.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    $("welcomeHeading").textContent = "Welcome back, " + clean.split(" ")[0] + "!";
+    $("displayName").value = clean;
+    $("settingsName").value = clean;
+    $("previewName").textContent = clean;
+    $("previewInitials").textContent = clean.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    $("previewGreeting").textContent = "Welcome back, " + clean.split(" ")[0] + "!";
+  }
+
+  // ---- My Preferences: save and restore all fields on this device ----
+  const PREFS_KEY = "studyflow.myPreferences";
+
+  function collectPrefs() {
+    const page = $("page-my-preferences");
+    return {
+      inputs: Object.fromEntries(Array.from(page.querySelectorAll("input[id]")).map(i => [i.id, i.value])),
+      chips: Array.from(page.querySelectorAll(".chip")).map(c => c.classList.contains("on"))
+    };
+  }
+
+  function restorePrefs(data) {
+    if (!data) return;
+    const page = $("page-my-preferences");
+    Array.from(page.querySelectorAll("input")).forEach((i, idx) => {
+      if (data.inputs && data.inputs[i.id] !== undefined) i.value = data.inputs[i.id];
+    });
+    Array.from(page.querySelectorAll(".chip")).forEach((c, idx) => {
+      if (data.chips && data.chips[idx] !== undefined) c.classList.toggle("on", data.chips[idx]);
+    });
+  }
+
+  $("savePrefs").addEventListener("click", () => {
+    const name = $("displayName").value.trim();
+    if (name.length < 2) {
+      showToast("Please enter a display name of at least 2 characters.");
+      return;
+    }
+    try {
+      localStorage.setItem(NAME_KEY, name);
+      localStorage.setItem(PREFS_KEY, JSON.stringify(collectPrefs()));
+    } catch (err) {}
+    applyDisplayName(name);
+    renderAll();
+    showToast("Preferences saved. Timetable updated.");
+  });
+
+  // ---- Settings: change display name ----
+  function saveDisplayName(name) {
+    const clean = name.trim();
+    if (clean.length < 2) {
+      setError("settingsName", "settingsNameErr", "Please enter at least 2 characters.");
+      return false;
+    }
+    if (clean.length > 40) {
+      setError("settingsName", "settingsNameErr", "Please keep it under 40 characters.");
+      return false;
+    }
+    setError("settingsName", "settingsNameErr", "");
+    try { localStorage.setItem(NAME_KEY, clean); } catch (err) {}
+    applyDisplayName(clean);
+    return true;
+  }
+
+  $("saveNameBtn").addEventListener("click", () => {
+    if (saveDisplayName($("settingsName").value)) {
+      const d = getStudyDetails();
+      try { localStorage.setItem(DETAILS_KEY, JSON.stringify(d)); } catch (err) {}
+      applyStudyDetails(d);
+      showToast("Account details updated.");
+    }
+  });
+
+  $("resetNameBtn").addEventListener("click", () => {
+    try { localStorage.removeItem(NAME_KEY); } catch (err) {}
+    applyDisplayName(DEFAULT_NAME);
+    setError("settingsName", "settingsNameErr", "");
+    showToast("Name reset to default.");
+  });
+
+  $("settingsName").addEventListener("input", () => {
+    const v = $("settingsName").value.trim() || DEFAULT_NAME;
+    $("previewName").textContent = v;
+    $("previewInitials").textContent = v.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    $("previewGreeting").textContent = "Welcome back, " + v.split(" ")[0] + "!";
+  });
+
+  $("settingsName").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("saveNameBtn").click(); }
+  });
+
+  // ---- Study details (institution, course, year, semester) ----
+  const DETAILS_KEY = "studyflow.studyDetails";
+
+  function getStudyDetails() {
+    return {
+      institution: $("settingsInstitution").value.trim(),
+      program: $("settingsProgram").value.trim(),
+      year: $("settingsYear").value,
+      semester: $("settingsSemester").value.trim()
+    };
+  }
+
+  function applyStudyDetails(d) {
+    if (!d) return;
+    $("settingsInstitution").value = d.institution || "";
+    $("settingsProgram").value = d.program || "";
+    $("settingsYear").value = d.year || "1";
+    $("settingsSemester").value = d.semester || "";
+    const sem = (d.semester || "").trim() || "Fall Semester";
+    $("sidebarSemester").textContent = sem;
+    $("previewSemester").textContent = sem;
+  }
+
+  let savedName = null, savedPrefs = null, savedDetails = null;
+  try {
+    savedName = localStorage.getItem(NAME_KEY);
+    savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY));
+    savedDetails = JSON.parse(localStorage.getItem(DETAILS_KEY));
+  } catch (err) {}
+  restorePrefs(savedPrefs);
+  applyDisplayName(savedName || DEFAULT_NAME);
+  applyStudyDetails(savedDetails);
+  $("addSubjectBtn").addEventListener("click", () => { location.hash = "subjects"; });
+  $("forgotBtn").addEventListener("click", () => showMsg("loginMsg", "Password reset is not connected yet.", false));
+
+  function showToast(text) {
+    let t = document.getElementById("toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "toast";
+      t.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2a22;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:99;max-width:90%";
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  // ---- My Subjects: add, edit, delete, and track units ----
+  const SUBJECTS_KEY = "studyflow.subjects";
+  let subjects = [];
+  let editingId = null;
+
+  function esc(text) {
+    const d = document.createElement("div");
+    d.textContent = String(text);
+    return d.innerHTML;
+  }
+
+  function loadSubjects() {
+    try { subjects = JSON.parse(localStorage.getItem(SUBJECTS_KEY)) || []; } catch (err) { subjects = []; }
+  }
+
+  function persistSubjects() {
+    try { localStorage.setItem(SUBJECTS_KEY, JSON.stringify(subjects)); } catch (err) {}
+  }
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function showSubjErr(text) {
+    $("subjErr").textContent = text;
+    return false;
+  }
+
+  function resetSubjectForm() {
+    editingId = null;
+    $("subjectFormTitle").textContent = "Add a subject";
+    $("subjSaveBtn").textContent = "Add Subject";
+    $("subjName").value = "";
+    $("subjName").classList.remove("invalid");
+    $("subjUnits").value = 5;
+    $("subjDifficulty").value = "Medium";
+    $("subjPriority").value = "Medium";
+    $("subjUnitNames").value = "";
+    $("subjErr").textContent = "";
+  }
+
+  function openSubjectForm(id) {
+    const s = subjects.find(x => x.id === id);
+    if (!s) return;
+    editingId = id;
+    $("subjectFormTitle").textContent = "Edit subject";
+    $("subjSaveBtn").textContent = "Save Changes";
+    $("subjName").value = s.name;
+    $("subjUnits").value = s.units.length;
+    $("subjDifficulty").value = s.difficulty;
+    $("subjPriority").value = s.priority;
+    $("subjUnitNames").value = s.units.map(u => u.name).join("\n");
+    $("subjErr").textContent = "";
+    $("subjName").focus();
+  }
+
+  function saveSubject() {
+    const name = $("subjName").value.trim();
+    const typedNames = $("subjUnitNames").value.split("\n").map(s => s.trim()).filter(Boolean);
+    const count = parseInt($("subjUnits").value, 10);
+
+    if (name.length < 2) return showSubjErr("Please enter a subject name (at least 2 characters).");
+    if (name.length > 60) return showSubjErr("Please keep the subject name under 60 characters.");
+    if (!typedNames.length && !(count >= 1 && count <= 50)) return showSubjErr("Enter between 1 and 50 units.");
+    if (typedNames.length > 50) return showSubjErr("A subject can have up to 50 units.");
+
+    const duplicate = subjects.some(s => s.name.toLowerCase() === name.toLowerCase() && s.id !== editingId);
+    if (duplicate) return showSubjErr("You already have a subject with this name.");
+
+    const existing = editingId ? (subjects.find(x => x.id === editingId)?.units || []) : [];
+    const total = typedNames.length || count;
+    const units = [];
+    for (let i = 0; i < total; i++) {
+      units.push({
+        name: typedNames[i] || (existing[i] && existing[i].name && !typedNames.length ? existing[i].name : "Unit " + (i + 1)),
+        done: !!(existing[i] && existing[i].done)
+      });
+    }
+
+    const data = {
+      name,
+      difficulty: $("subjDifficulty").value,
+      priority: $("subjPriority").value,
+      units
+    };
+
+    if (editingId) {
+      const s = subjects.find(x => x.id === editingId);
+      Object.assign(s, data);
+      showToast("Subject updated.");
+    } else {
+      subjects.push({ id: newId(), ...data });
+      showToast("Subject added.");
+    }
+
+    persistSubjects();
+    renderSubjects();
+    resetSubjectForm();
+  }
+
+  function subjectSummary(s) {
+    const done = s.units.filter(u => u.done).length;
+    const pct = s.units.length ? Math.round(done / s.units.length * 100) : 0;
+    return { done, pct };
+  }
+
+  function renderSubjects() {
+    const list = $("subjectList");
+    $("subjCount").textContent = subjects.length + (subjects.length === 1 ? " subject" : " subjects");
+
+    if (!subjects.length) {
+      list.innerHTML = '<p class="muted">No subjects yet. Add your first subject using the form.</p>';
+    } else {
+      list.innerHTML = subjects.map(s => {
+        const { done, pct } = subjectSummary(s);
+        const units = s.units.map((u, i) =>
+          '<label style="display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0">' +
+          '<input type="checkbox" data-unit="' + s.id + '" data-idx="' + i + '"' + (u.done ? " checked" : "") + '> ' +
+          esc(u.name) + '</label>'
+        ).join("");
+        return '' +
+          '<div style="padding:14px;border-radius:12px;background:var(--field);margin-bottom:10px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">' +
+              '<div><strong>' + esc(s.name) + '</strong>' +
+                '<div class="muted" style="font-size:12px">' + s.units.length + ' units · ' + s.difficulty + ' · ' + s.priority + ' priority · ' + done + '/' + s.units.length + ' done</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px">' +
+                '<button class="btn" type="button" data-edit="' + s.id + '">Edit</button>' +
+                '<button class="btn" type="button" data-delete="' + s.id + '">Delete</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="progress-track"><span style="width:' + pct + '%"></span></div>' +
+            '<details style="margin-top:8px"><summary class="muted" style="font-size:13px;cursor:pointer">Units and completion</summary>' + units + '</details>' +
+          '</div>';
+      }).join("");
+    }
+
+    renderAll();
+  }
+
+  function renderPrefSubjects() {
+    const box = $("prefSubjectList");
+    if (!box) return;
+    if (!subjects.length) {
+      box.innerHTML = '<p class="muted" style="grid-column:1/-1">No subjects yet. Use Add Subject to create one.</p>';
+      return;
+    }
+    box.innerHTML = subjects.map(s =>
+      '<div class="subject-card"><span>' + esc(s.name) + '<br><small>' + s.units.length + ' units · ' + s.difficulty + ' · ' + s.priority + ' priority</small></span>' +
+      '<button class="btn" type="button" data-edit-pref="' + s.id + '">Edit</button></div>'
+    ).join("");
+  }
+
+  $("newSubjectBtn").addEventListener("click", () => { resetSubjectForm(); $("subjName").focus(); });
+  $("subjSaveBtn").addEventListener("click", saveSubject);
+  $("subjCancelBtn").addEventListener("click", resetSubjectForm);
+
+  $("subjectList").addEventListener("click", (e) => {
+    const edit = e.target.closest("[data-edit]");
+    if (edit) { openSubjectForm(edit.dataset.edit); return; }
+    const del = e.target.closest("[data-delete]");
+    if (del) {
+      const id = del.dataset.delete;
+      const s = subjects.find(x => x.id === id);
+      if (s && confirm('Delete "' + s.name + '" and all its units?')) {
+        subjects = subjects.filter(x => x.id !== id);
+        if (editingId === id) resetSubjectForm();
+        persistSubjects();
+        renderSubjects();
+        showToast("Subject deleted.");
+      }
+    }
+  });
+
+  $("subjectList").addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-unit]");
+    if (!cb) return;
+    const s = subjects.find(x => x.id === cb.dataset.unit);
+    if (!s || !s.units[cb.dataset.idx]) return;
+    s.units[cb.dataset.idx].done = cb.checked;
+    persistSubjects();
+    renderSubjects();
+  });
+
+  $("prefSubjectList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-edit-pref]");
+    if (!b) return;
+    location.hash = "subjects";
+    openSubjectForm(b.dataset.editPref);
+  });
+
+  // ---- Linked data: preferences + subjects -> schedule -> dashboard, timetable, progress ----
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const PRIO = { Low: 1, Medium: 2, High: 3 };
+  const DIFF = { Easy: 1, Medium: 2, Hard: 3 };
+  let ttDayIndex = 0;
+  let ttView = "daily";
+
+  function hm(text) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(text || "");
+    return m ? (+m[1]) * 60 + (+m[2]) : null;
+  }
+
+  function parseWindow(text) {
+    const m = [...String(text || "").matchAll(/(\d{1,2}):(\d{2})\s*(AM|PM)/gi)];
+    if (m.length < 2) return null;
+    const conv = x => { let h = +x[1] % 12; if (/pm/i.test(x[3])) h += 12; return h * 60 + (+x[2]); };
+    return [conv(m[0]), conv(m[1])];
+  }
+
+  function fmt(mins) {
+    const h24 = Math.floor(mins / 60), m = mins % 60;
+    const h = h24 % 12 || 12;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + " " + (h24 < 12 ? "AM" : "PM");
+  }
+
+  function dateKey(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function todayKey() { return dateKey(new Date()); }
+  function fmtDate(d) { return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); }
+
+  function readPrefs() {
+    const val = id => ($(id) ? $(id).value : "");
+    const days = Array.from($("prefDayChips").querySelectorAll(".chip"))
+      .filter(c => c.classList.contains("on")).map(c => c.textContent.trim());
+    const meals = [];
+    [["Lunch", val("prefLunch")], ["Dinner", val("prefDinner")]].forEach(([label, text]) => {
+      const w = parseWindow(text);
+      if (w && w[1] > w[0]) meals.push({ label, start: w[0], end: w[1] });
+    });
+    return {
+      start: hm(val("prefStart")) ?? 510,
+      end: hm(val("prefEnd")) ?? 1080,
+      exam: val("prefExam"),
+      session: Math.max(15, parseInt(val("prefSession"), 10) || 50),
+      shortBreak: Math.max(5, parseInt(val("prefShort"), 10) || 15),
+      longBreak: Math.max(5, parseInt(val("prefLong"), 10) || 45),
+      days, meals
+    };
+  }
+
+  // Builds the timetable from unfinished units, study hours, session length, breaks and meals.
+  function buildSchedule() {
+    const p = readPrefs();
+    const warnings = [];
+    const queue = [];
+    subjects.forEach((s, si) => s.units.forEach((u, ui) => {
+      if (!u.done) queue.push({ si, ui, subject: s.name, unit: u.name, prio: PRIO[s.priority] || 2, diff: DIFF[s.difficulty] || 2 });
+    }));
+    queue.sort((a, b) => (b.prio - a.prio) || (b.diff - a.diff) || (a.si - b.si) || (a.ui - b.ui));
+
+    if (!subjects.length) warnings.push("Add subjects in My Subjects to generate your timetable.");
+    if (p.end - p.start < p.session) warnings.push("Your study window is shorter than one session. Extend the end time or shorten the session.");
+    if (!p.days.length) warnings.push("Select at least one available study day in My Preferences.");
+
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const exam = p.exam ? new Date(p.exam + "T00:00:00") : null;
+    const horizon = exam && exam > today ? Math.min(120, Math.round((exam - today) / 86400000)) : 30;
+
+    const days = [];
+    for (let d = 0; d < horizon && queue.length; d++) {
+      const date = new Date(today); date.setDate(today.getDate() + d);
+      if (!p.days.includes(DAYS[date.getDay()])) continue;
+      const items = [];
+      let t = p.start, count = 0;
+      while (t + p.session <= p.end && queue.length) {
+        const meal = p.meals.find(m => t < m.end && t + p.session > m.start);
+        if (meal) { items.push({ type: "meal", label: meal.label, start: meal.start, end: meal.end }); t = meal.end; continue; }
+        const u = queue.shift();
+        items.push({ type: "study", start: t, end: t + p.session, ...u });
+        t += p.session; count++;
+        const isLong = count % 3 === 0;
+        const brk = isLong ? p.longBreak : p.shortBreak;
+        if (queue.length && t + brk <= p.end) {
+          items.push({ type: "break", label: isLong ? "Long break" : "Short break", start: t, end: t + brk });
+          t += brk;
+        }
+      }
+      days.push({ date, key: dateKey(date), items });
+    }
+    if (queue.length && subjects.length && p.days.length) {
+      warnings.push(queue.length + " unit(s) won't fit before your exam date with the current hours. Add study days, extend the window, or move the exam date.");
+    }
+    return { days, p, warnings };
+  }
+
+  function studyCount(day) { return day.items.filter(i => i.type === "study").length; }
+
+  function examLabel(p) {
+    if (!p.exam) return "No exam date set";
+    const n = Math.round((new Date(p.exam + "T00:00:00") - new Date(todayKey() + "T00:00:00")) / 86400000);
+    return n >= 0 ? "Next exam in " + n + " days" : "Exam date has passed";
+  }
+
+  function itemHtml(it) {
+    if (it.type === "study") {
+      return '<div class="list-item"><span>' + esc(it.subject) + ' <span class="pill">' + esc(it.unit) + '</span>' +
+        '<small>' + fmt(it.start) + ' – ' + fmt(it.end) + '</small></span>' +
+        '<button class="btn" type="button" data-done="' + it.si + ':' + it.ui + '">Mark done</button></div>';
+    }
+    if (it.type === "break") {
+      return '<div class="list-item break"><span>' + it.label + '<small>' + fmt(it.start) + ' – ' + fmt(it.end) + '</small></span><span class="pill">' + (it.end - it.start) + ' min</span></div>';
+    }
+    return '<div class="list-item meal"><span>' + it.label + ' window<small>' + fmt(it.start) + ' – ' + fmt(it.end) + '</small></span><span class="pill">Meal</span></div>';
+  }
+
+  function renderTimetable() {
+    const sch = buildSchedule();
+    const days = sch.days;
+    ttDayIndex = Math.min(Math.max(0, ttDayIndex), Math.max(0, days.length - 1));
+    const warn = sch.warnings.map(w => '<div class="msg msg-err" style="margin-bottom:12px">' + esc(w) + '</div>').join("");
+
+    let body;
+    if (!days.length) {
+      body = '<p class="muted">No sessions to show. Add subjects with unfinished units and choose study days in My Preferences.</p>';
+    } else if (ttView === "weekly") {
+      body = days.slice(0, 7).map(d =>
+        '<h3 style="margin:14px 0 8px">' + fmtDate(d.date) + '</h3>' +
+        (d.items.length ? d.items.map(itemHtml).join("") : '<p class="muted">No sessions.</p>')
+      ).join("");
+    } else {
+      const d = days[ttDayIndex];
+      body = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">' +
+        '<button class="btn" type="button" data-nav="-1">‹</button><strong>' + fmtDate(d.date) + '</strong>' +
+        '<button class="btn" type="button" data-nav="1">›</button></div>' +
+        (d.items.length ? d.items.map(itemHtml).join("") : '<p class="muted">No sessions on this day.</p>');
+    }
+
+    $("page-timetable").innerHTML =
+      '<div class="page-head"><div><h1>Study Timetable</h1><p>Generated from your subjects and preferences.</p></div>' +
+      '<div style="display:flex;gap:10px;align-items:center">' +
+        '<div class="tabs"><button class="' + (ttView === "daily" ? "on" : "") + '" type="button" data-view="daily">Daily View</button>' +
+        '<button class="' + (ttView === "weekly" ? "on" : "") + '" type="button" data-view="weekly">Weekly View</button></div>' +
+        '<button class="btn" type="button" data-regen>⟳ Refresh</button></div></div>' +
+      warn + '<div class="card">' + body + '</div>';
+  }
+
+  function markDone(key) {
+    const [si, ui] = key.split(":").map(Number);
+    const u = subjects[si] && subjects[si].units[ui];
+    if (!u) return;
+    u.done = true;
+    u.doneAt = todayKey();
+    persistSubjects();
+    renderAll();
+    showToast("Unit marked as completed.");
+  }
+
+  function renderDashboard() {
+    const sch = buildSchedule();
+    const todayK = todayKey();
+    const total = subjects.reduce((n, s) => n + s.units.length, 0);
+    const done = subjects.reduce((n, s) => n + s.units.filter(u => u.done).length, 0);
+    const pct = total ? Math.round(done / total * 100) : 0;
+    const todayDay = sch.days.find(d => d.key === todayK);
+    const todayItems = todayDay ? todayDay.items : [];
+    const todayHrs = (studyCount({ items: todayItems }) * sch.p.session / 60).toFixed(1);
+
+    const upcoming = [];
+    sch.days.filter(d => d.key > todayK).forEach(d => d.items.forEach(i => {
+      if (i.type === "study" && upcoming.length < 3) upcoming.push({ ...i, date: d.date });
+    }));
+
+    const week = sch.days.slice(0, 7);
+    const maxMins = Math.max(60, ...week.map(d => studyCount(d) * sch.p.session));
+    const bars = week.map(d => {
+      const h = Math.max(4, Math.round(studyCount(d) * sch.p.session / maxMins * 100));
+      return '<div class="bar" style="height:' + h + '%"><span class="bar-label">' + DAYS[d.date.getDay()] + '</span></div>';
+    }).join("");
+
+    const first = $("sidebarName").textContent.split(" ")[0];
+
+    $("page-dashboard").innerHTML =
+      '<div class="page-head"><div><h1 id="welcomeHeading">Welcome back, ' + esc(first) + '!</h1>' +
+      '<p>' + fmtDate(new Date()) + ' · ' + examLabel(sch.p) + '</p></div>' +
+      '<div><button class="btn" type="button" data-go="timetable">Open Timetable</button></div></div>' +
+      (sch.warnings.length ? '<div class="msg msg-err" style="margin-bottom:16px">' + esc(sch.warnings[0]) + '</div>' : '') +
+      '<div class="stats-row">' +
+        '<div class="card metric"><small>Today\'s Study Hours</small><strong>' + todayHrs + ' hrs</strong></div>' +
+        '<div class="card metric"><small>Total Subjects</small><strong>' + subjects.length + '</strong></div>' +
+        '<div class="card metric"><small>Total Units</small><strong>' + total + '</strong></div>' +
+        '<div class="card metric"><small>Completed Units</small><strong>' + done + '</strong></div>' +
+        '<div class="card metric"><small>Remaining Units</small><strong>' + (total - done) + '</strong></div>' +
+        '<div class="card metric"><small>Overall Progress</small><strong>' + pct + '%</strong></div>' +
+      '</div>' +
+      '<div class="two-col">' +
+        '<div class="card"><div class="section-title"><h2>Today\'s Schedule</h2><button class="link" type="button" data-go="timetable">View full day</button></div>' +
+          (todayItems.length ? todayItems.map(itemHtml).join("") : '<p class="muted">No sessions scheduled for today.</p>') +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:16px">' +
+          '<div class="card"><div class="section-title"><h2>Upcoming Study Sessions</h2></div>' +
+            (upcoming.length ? upcoming.map(i =>
+              '<div class="list-item"><span>' + esc(i.subject) + ' — ' + esc(i.unit) + '<small>' + fmtDate(i.date) + ' · ' + fmt(i.start) + '</small></span><span class="pill">' + i.diff + '/3</span></div>'
+            ).join("") : '<p class="muted">No upcoming sessions.</p>') +
+          '</div>' +
+          '<div class="card"><div class="section-title"><h2>Planned Study This Week</h2><span class="muted">Goal: ' + (sch.p.session) + ' min/session</span></div>' +
+            (week.length ? '<div class="bars">' + bars + '</div>' : '<p class="muted">No planned sessions yet.</p>') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<h2 style="margin:28px 0 12px">Subject-wise Progress</h2>' +
+      (subjects.length ? '<div class="subject-grid">' + subjects.map(s => {
+        const sd = s.units.filter(u => u.done).length;
+        const sp = s.units.length ? Math.round(sd / s.units.length * 100) : 0;
+        return '<div class="card"><div class="section-title" style="margin:0"><strong>' + esc(s.name) + '</strong><span class="muted">' + sp + '%</span></div>' +
+          '<small class="muted">' + sd + ' / ' + s.units.length + ' units completed</small><div class="progress-track"><span style="width:' + sp + '%"></span></div></div>';
+      }).join("") + '</div>' : '<p class="muted">Add subjects in My Subjects to see progress here.</p>');
+  }
+
+  function renderProgress() {
+    const sch = buildSchedule();
+    const total = subjects.reduce((n, s) => n + s.units.length, 0);
+    const done = subjects.reduce((n, s) => n + s.units.filter(u => u.done).length, 0);
+    const pct = total ? Math.round(done / total * 100) : 0;
+    const week = sch.days.slice(0, 7);
+    const weekHrs = (week.reduce((n, d) => n + studyCount(d), 0) * sch.p.session / 60).toFixed(1);
+    const avg = week.length ? (weekHrs / week.length).toFixed(1) : "0.0";
+    const maxMins = Math.max(60, ...week.map(d => studyCount(d) * sch.p.session));
+
+    const history = [];
+    subjects.forEach(s => s.units.forEach(u => {
+      if (u.done && u.doneAt) history.push({ date: u.doneAt, subject: s.name, unit: u.name });
+    }));
+    history.sort((a, b) => b.date.localeCompare(a.date));
+
+    $("page-progress").innerHTML =
+      '<div class="page-head"><div><h1>Progress Tracker</h1><p>Monitor syllabus completion, planned study hours, and completed units.</p></div></div>' +
+      '<div class="stats-row" style="grid-template-columns:repeat(4,1fr)">' +
+        '<div class="card metric"><small>Overall Syllabus Completion</small><strong>' + pct + '%</strong><div class="progress-track"><span style="width:' + pct + '%"></span></div></div>' +
+        '<div class="card metric"><small>Completed Units</small><strong>' + done + '</strong><small>Out of ' + total + ' total units</small></div>' +
+        '<div class="card metric"><small>Remaining Units</small><strong>' + (total - done) + '</strong><small>Scheduled across ' + sch.days.length + ' days</small></div>' +
+        '<div class="card metric"><small>Planned Study Hours (7 days)</small><strong style="color:var(--primary)">' + weekHrs + 'h</strong><small>Avg ' + avg + ' hrs / day</small></div>' +
+      '</div>' +
+      '<div class="two-col">' +
+        '<div class="card"><h2 style="margin-bottom:14px">Subject-wise Progress</h2>' +
+          (subjects.length ? subjects.map(s => {
+            const sd = s.units.filter(u => u.done).length;
+            const sp = s.units.length ? Math.round(sd / s.units.length * 100) : 0;
+            return '<div style="margin-bottom:14px"><div class="section-title" style="margin:0"><span>' + esc(s.name) + '</span><span class="muted">' + sd + ' / ' + s.units.length + ' units (' + sp + '%)</span></div><div class="progress-track"><span style="width:' + sp + '%"></span></div></div>';
+          }).join("") : '<p class="muted">No subjects yet.</p>') +
+        '</div>' +
+        '<div class="card"><h2 style="margin-bottom:14px">Planned Study Hours (Next 7 Days)</h2>' +
+          (week.length ? '<div class="bars" style="height:160px">' + week.map(d => {
+            const h = Math.max(4, Math.round(studyCount(d) * sch.p.session / maxMins * 100));
+            return '<div class="bar" style="height:' + h + '%"><span class="bar-label">' + DAYS[d.date.getDay()] + '</span></div>';
+          }).join("") + '</div>' : '<p class="muted">No planned sessions yet.</p>') +
+        '</div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:16px"><h2 style="margin-bottom:12px">Recent Study History</h2>' +
+        (history.length ? '<table class="table"><thead><tr><th>Date</th><th>Subject</th><th>Unit</th><th>Duration</th><th>Status</th></tr></thead><tbody>' +
+          history.slice(0, 10).map(h => '<tr><td>' + fmtDate(new Date(h.date + "T00:00:00")) + '</td><td>' + esc(h.subject) + '</td><td>' + esc(h.unit) + '</td><td>' + sch.p.session + ' min</td><td><span class="pill pill-green">Completed</span></td></tr>').join("") +
+          '</tbody></table>' : '<p class="muted">No completed units yet. Mark units done in the timetable or on My Subjects.</p>') +
+      '</div>';
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderTimetable();
+    renderProgress();
+    renderPrefSubjects();
+  }
+
+  $("page-timetable").addEventListener("click", (e) => {
+    const v = e.target.closest("[data-view]");
+    if (v) { ttView = v.dataset.view; renderTimetable(); return; }
+    const n = e.target.closest("[data-nav]");
+    if (n) { ttDayIndex += Number(n.dataset.nav); renderTimetable(); return; }
+    const dn = e.target.closest("[data-done]");
+    if (dn) { markDone(dn.dataset.done); return; }
+    if (e.target.closest("[data-regen]")) { renderAll(); showToast("Timetable refreshed."); }
+  });
+
+  $("page-dashboard").addEventListener("click", (e) => {
+    const dn = e.target.closest("[data-done]");
+    if (dn) markDone(dn.dataset.done);
+  });
+
+  loadSubjects();
+  renderSubjects();
+  resetSubjectForm();
+
+  // Initial route
+  route();
+</script>
+</body>
+</html>
